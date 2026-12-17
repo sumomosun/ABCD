@@ -33,13 +33,12 @@
   </div>
 
   <script type="module">
-    // 使用 Trystero 的 MQTT 策略
-    import { joinRoom } from 'https://esm.run/trystero/mqtt';
+    // 改用 unpkg CDN 加载 Trystero MQTT 策略
+    import { joinRoom } from 'https://unpkg.com/trystero@0.21.0/mqtt/+esm';
 
     const statusEl = document.getElementById('status');
     const box = document.getElementById('messages');
 
-    // 指定国内 EMQX MQTT 节点（上海节点）
     const room = joinRoom({
       appId: 'sumomosun-chat-2026',
       relayConfig: {
@@ -47,30 +46,24 @@
       }
     }, 'two-person-room');
 
-    // 创建用于发消息的 action
     const sendMsg = room.makeAction('msg');
 
-    // 收到对方消息时渲染
     sendMsg.onMessage((data, peerId) => {
       renderMessage(data.name, data.text, data.time);
     });
 
-    // 对方加入
     room.onPeerJoin(peerId => {
       statusEl.textContent = '对方已连接，可以开始聊天';
     });
 
-    // 对方离开
     room.onPeerLeave(peerId => {
       statusEl.textContent = '对方已离开，等待重新连接...';
     });
 
-    // 连接出错时显示错误
     room.onError(err => {
       statusEl.textContent = '连接出错：' + (err.code || err.message || '未知错误');
     });
 
-    // 发送消息
     function send() {
       const name = document.getElementById('name').value.trim() || '匿名';
       const text = document.getElementById('text').value.trim();
@@ -79,13 +72,11 @@
       const data = { name, text, time: Date.now() };
       sendMsg(data);
 
-      // 自己这边也显示
       renderMessage(name, text, Date.now());
       document.getElementById('text').value = '';
       document.getElementById('text').focus();
     }
 
-    // 渲染一条消息
     function renderMessage(name, text, time) {
       const div = document.createElement('div');
       div.className = 'msg';
