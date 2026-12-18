@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>两人聊天室 P2P</title>
+  <title>聊天室</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, sans-serif; max-width: 600px; margin: 20px auto; padding: 0 12px; background: #f5f5f5; }
@@ -19,12 +19,11 @@
     #text { flex: 1; }
     input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
     button { padding: 8px 16px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
-    button:hover { background: #1d4ed8; }
   </style>
 </head>
 <body>
-  <h1>两人聊天室（无需登录 · P2P）</h1>
-  <div id="status">正在连接聊天室...</div>
+  <h1>聊天室（实时）</h1>
+  <div id="status">连接中...</div>
   <div id="messages"></div>
   <div id="input-area">
     <input id="name" placeholder="昵称" value="我">
@@ -33,44 +32,42 @@
   </div>
 
   <script type="module">
-    // 改用 unpkg CDN 加载 Trystero MQTT 策略
-    import { joinRoom } from 'https://unpkg.com/trystero@0.21.0/mqtt/+esm';
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const statusEl = document.getElementById('status');
+    const SUPABASE_URL = 'https://qyrriggrhfjpxkqnhuuz.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_dh__SaoflX2nHydbdzmwbw__E9B5fBA';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const box = document.getElementById('messages');
+    const statusEl = document.getElementById('status');
 
-    const room = joinRoom({
-      appId: 'sumomosun-chat-2026',
-      relayConfig: {
-        urls: ['wss://broker-cn.emqx.io:8084/mqtt']
+    const channel = supabase.channel('chat-room', {
+      config: { broadcast: { self: false } }
+    });
+
+    channel.on('broadcast', { event: 'message' }, (payload) => {
+      const msg = payload.payload;
+      renderMessage(msg.name, msg.text, msg.time);
+    });
+
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        statusEl.textContent = '已连接，可以开始聊天';
+      } else {
+        statusEl.textContent = '连接状态：' + status;
       }
-    }, 'two-person-room');
-
-    const sendMsg = room.makeAction('msg');
-
-    sendMsg.onMessage((data, peerId) => {
-      renderMessage(data.name, data.text, data.time);
     });
 
-    room.onPeerJoin(peerId => {
-      statusEl.textContent = '对方已连接，可以开始聊天';
-    });
-
-    room.onPeerLeave(peerId => {
-      statusEl.textContent = '对方已离开，等待重新连接...';
-    });
-
-    room.onError(err => {
-      statusEl.textContent = '连接出错：' + (err.code || err.message || '未知错误');
-    });
-
-    function send() {
+    async function send() {
       const name = document.getElementById('name').value.trim() || '匿名';
       const text = document.getElementById('text').value.trim();
       if (!text) return;
 
-      const data = { name, text, time: Date.now() };
-      sendMsg(data);
+      await channel.send({
+        type: 'broadcast',
+        event: 'message',
+        payload: { name, text, time: Date.now() }
+      });
 
       renderMessage(name, text, Date.now());
       document.getElementById('text').value = '';
