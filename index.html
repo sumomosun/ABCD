@@ -32,7 +32,7 @@
   </div>
 
   <script type="module">
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.53.1';
 
     const SUPABASE_URL = 'https://qyrriggrhfjpxkqnhuuz.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_dh__SaoflX2nHydbdzmwbw__E9B5fBA';
@@ -42,7 +42,10 @@
     const statusEl = document.getElementById('status');
 
     const channel = supabase.channel('chat-room', {
-      config: { broadcast: { self: false } }
+      config: {
+        broadcast: { self: false },
+        private: false
+      }
     });
 
     channel.on('broadcast', { event: 'message' }, (payload) => {
@@ -50,7 +53,8 @@
       renderMessage(msg.name, msg.text, msg.time);
     });
 
-    channel.subscribe((status) => {
+    channel.subscribe((status, err) => {
+      console.log('Realtime status:', status, err);
       if (status === 'SUBSCRIBED') {
         statusEl.textContent = '已连接，可以开始聊天';
       } else {
